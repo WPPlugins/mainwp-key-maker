@@ -5,23 +5,30 @@
 	Description: Easily convert a form into a "key" to use with the MainWP Bulk Settings Manager Extension
 	Author: MainWP
 	Author URI: https://mainwp.com
-	Version: 1.1
+	Version: 1.2
  */
 
-// If we made redirection in this session
+// Check whether we made a redirection in this session.
 $mainwp_key_maker_is_redirect = false;
-// Store current user session id
+
+// Store current user session id.
 $mainwp_key_maker_session_id = "";
 
-
 if ( ! function_exists( "mainwp_key_maker_get_session_id" ) ) {
+
 	/**
-	 * Get current user session id
+	 * Get current user session id.
 	 */
 	function mainwp_key_maker_get_session_id() {
+
+		/**
+		 * MainWP Key Maker session ID.
+         *
+         * @global string $mainwp_key_maker_session_id
+		 */
 		global $mainwp_key_maker_session_id;
 
-		// We use global so this happen only once		
+		// We use global so this happen only once	.
 		if (empty($mainwp_key_maker_session_id)) {
 			if ( defined( "AUTH_COOKIE" ) && isset( $_COOKIE[ AUTH_COOKIE ] )) {
 				// Different users can share one account - so use session id
@@ -40,26 +47,33 @@ if ( ! function_exists( "mainwp_key_maker_get_session_id" ) ) {
 	}
 }
 
-
 if ( ! function_exists( "mainwp_key_maker_store_request" ) ) {
+
 	/**
-	 * Store $_GET/$_POST inside transient for further use
+	 * Store $_GET and $_POST inside transient for further use.
+     *
+     * @param false $temp_saving Check whether or not the data is to be temporarily saved.
+     */
+	function mainwp_key_maker_store_request( $temp_saving = false ) {
+
+	/**
+         * @global string $mainwp_key_maker_session_id MainWP Key Maker session ID.
+         * @global bool $mainwp_key_maker_is_redirect Whether this is a redirect.
 	 */
-	function mainwp_key_maker_store_request($temp_saving = false) {
 		global $mainwp_key_maker_session_id, $mainwp_key_maker_is_redirect;
 
 		mainwp_key_maker_get_session_id();
 
-		// Only for logged
+		// Only for logged.
 		if ( ! empty( $mainwp_key_maker_session_id ) ) {
-			// Skip heartbleeed WordPress action
+
+			// Skip heartbleed WordPress action.
 			if ( isset( $_REQUEST['action'] ) && $_REQUEST['action'] == 'heartbeat' && isset( $_REQUEST['screen_id'] ) ) {
 				return;
 			}
 
 			$saved_datas = get_transient( 'mainwp_eir_' . $mainwp_key_maker_session_id );
 			
-            
             if ( $saved_datas === false ) {
 				$saved_datas = array();
 			}
@@ -69,7 +83,7 @@ if ( ! function_exists( "mainwp_key_maker_store_request" ) ) {
             if (!$temp_saving) {
                 foreach ( $saved_datas as $data_counter => $data ) {
                     if (isset($data['_temp_saving'])) {
-                                continue; // avoid
+                                continue; // avoid.
                     }
                     $previous_datas[] = $data;
                 }                    
@@ -79,7 +93,7 @@ if ( ! function_exists( "mainwp_key_maker_store_request" ) ) {
 
 			$datas = array();
 
-			// Store values in transient so we have access to them in next page
+			// Store values in transient so we have access to them in next page.
 			$datas['post'] = $_POST;
 			$datas['get']  = $_GET;
 			$datas['url']  = 'http://' . $_SERVER['HTTP_HOST'] . $_SERVER['PHP_SELF'];
@@ -97,12 +111,12 @@ if ( ! function_exists( "mainwp_key_maker_store_request" ) ) {
 	}
 }
 
-// We add additional functionality to wp_redirect and wp_verify_nonce for administrators
+// We add additional functionality to wp_redirect and wp_verify_nonce for administrators.
 if ( ! function_exists( 'wp_redirect' ) ) :
 
 	/**
-	 * Redirects to another page.
-	 * Additionally, stores $_GET, $_POST and url in transient
+	 * Redirects to another page
+	 *  Additionally, stores $_GET, $_POST and url in transient.
 	 *
 	 * @since 1.5.1
 	 *
@@ -114,6 +128,8 @@ if ( ! function_exists( 'wp_redirect' ) ) :
 	 * @return bool False if $location is not provided, true otherwise.
 	 */
 	function wp_redirect( $location, $status = 302 ) {
+        
+        /** @global object $is_IIS IIS instance. */
 		global $is_IIS;
 
 		/**
@@ -144,7 +160,7 @@ if ( ! function_exists( 'wp_redirect' ) ) :
 
 		if ( ! $is_IIS && PHP_SAPI != 'cgi-fcgi' ) {
 			status_header( $status );
-		} // This causes problems on IIS and some FastCGI setups
+		} // This causes problems on IIS and some FastCGI setups.
         
 		mainwp_key_maker_store_request();
 
@@ -155,22 +171,29 @@ if ( ! function_exists( 'wp_redirect' ) ) :
 endif;
 
 if ( ! function_exists( 'wp_verify_nonce' ) ) :
+
 	/**
-	 * Verify that correct nonce was used with time limit.
-	 * Additionally stores name of nonce action in transient
+	 * Verify that correct nonce was used with time limit,
+	 * Additionally stores name of nonce action in transient.
 	 *
 	 * The user is given an amount of time to use the token, so therefore, since the
 	 * UID and $action remain the same, the independent variable is the time.
 	 *
 	 * @since 2.0.3
 	 *
-	 * @param string $nonce Nonce that was used in the form to verify
+	 * @param string $nonce Nonce that was used in the form to verify.
 	 * @param string|int $action Should give context to what is taking place and be the same when nonce was created.
 	 *
 	 * @return false|int False if the nonce is invalid, 1 if the nonce is valid and generated between
 	 *                   0-12 hours ago, 2 if the nonce is valid and generated between 12-24 hours ago.
 	 */
 	function wp_verify_nonce( $nonce, $action = - 1 ) {
+
+	    /**
+	     * MainWP Key Maker session ID.
+	     *
+	     * @global string $mainwp_key_maker_session_id
+	     */
 		global $mainwp_key_maker_session_id;
 
 		if ( ! empty( $mainwp_key_maker_session_id ) ) {
@@ -187,6 +210,7 @@ if ( ! function_exists( 'wp_verify_nonce' ) ) :
 		$user  = wp_get_current_user();
 		$uid   = (int) $user->ID;
 		if ( ! $uid ) {
+
 			/**
 			 * Filter whether the user who generated the nonce is logged out.
 			 *
@@ -205,34 +229,44 @@ if ( ! function_exists( 'wp_verify_nonce' ) ) :
 		$token = wp_get_session_token();
 		$i     = wp_nonce_tick();
 
-		// Nonce generated 0-12 hours ago
+		// Nonce generated 0-12 hours ago.
 		$expected = substr( wp_hash( $i . '|' . $action . '|' . $uid . '|' . $token, 'nonce' ), - 12, 10 );
 		if ( hash_equals( $expected, $nonce ) ) {
 			return 1;
 		}
 
-		// Nonce generated 12-24 hours ago
+		// Nonce generated 12-24 hours ago.
 		$expected = substr( wp_hash( ( $i - 1 ) . '|' . $action . '|' . $uid . '|' . $token, 'nonce' ), - 12, 10 );
 		if ( hash_equals( $expected, $nonce ) ) {
 			return 2;
 		}
 
-		// Invalid nonce
+		// Invalid nonce.
 		return false;
 	}
 endif;
 
 if ( defined( 'DOING_AJAX' ) && DOING_AJAX ) {
-	// We want to support ajax calls also
+
+	// We want to support ajax calls also.
 	mainwp_key_maker_store_request();
 }
 
+/**
+ * Class MainWP_Key_Maker.
+ */
 class MainWP_Key_Maker {
 
+    /**
+     * MainWP_Key_Maker constructor.
+     */
 	public function __construct() {
 		add_action( 'init', array( $this, 'init' ) );
 	}
 
+    /**
+     * Initiate
+     */
 	public function init() {
 		mainwp_key_maker_get_session_id();
 
@@ -240,25 +274,26 @@ class MainWP_Key_Maker {
 			return;
 		}
 
+		/** @global bool $mainwp_key_maker_is_redirect Redirect check. */
 		global $mainwp_key_maker_is_redirect;
 
-		// Display redirect data on next page
+		// Display redirect data on next page.
 		if ( $mainwp_key_maker_is_redirect ) {
 			return;
 		}
 
-		// Skip Ajax
+		// Skip Ajax.
 		if ( defined( 'XMLRPC_REQUEST' ) || defined( 'DOING_AJAX' ) || defined( 'IFRAME_REQUEST' ) ) {
 			return;
 		}
 
-		// Don't process if fatal error
+		// Don't process if fatal error.
 		$error = error_get_last();
 		if ( ! empty( $error ) && ( $error['type'] & ( E_ERROR | E_USER_ERROR | E_RECOVERABLE_ERROR ) ) ) {
 			return;
 		}
 
-        // temporary saving to fix if none wp-redirect
+        // temporary saving to fix if none wp-redirect.
         mainwp_key_maker_store_request($temp = true);
         
 		add_action( 'wp_before_admin_bar_render', array( $this, 'bar_render' ), 999 );
@@ -266,17 +301,18 @@ class MainWP_Key_Maker {
 	}
 
 	/**
-	 * Render Key Maker button inside admin bar
-	 * Display content using thickbox popup
+	 * Render Key Maker button inside admin bar &
+	 * Display content using thickbox popup.
 	 */
 	public function bar_render() {
+
+	    /** @global object $wp_admin_bar WordPress Admin Bar instance. */
 		global $wp_admin_bar;
 
 		wp_register_script( 'mainwp-key-maker-colorbox', plugins_url( '/js/jquery.colorbox-min.js', __FILE__ ), array( 'jquery' ) );
 		wp_enqueue_script( 'mainwp-key-maker-colorbox' );
 
-		wp_register_script( 'mainwp-key-maker-zeroclipboard', plugins_url( '/js/ZeroClipboard.min.js', __FILE__ ), array( 'jquery' ) );
-		wp_enqueue_script( 'mainwp-key-maker-zeroclipboard' );
+		wp_enqueue_script( 'mainwp-clipboard', plugins_url( '/js/clipboard.min.js', __FILE__ ), array( 'jquery' ) );
 
 		wp_register_style( 'mainwp-key-maker-colorbox', plugins_url( '/css/colorbox.css', __FILE__ ) );
 		wp_enqueue_style( 'mainwp-key-maker-colorbox' );
@@ -302,39 +338,20 @@ class MainWP_Key_Maker {
 			}
 		</style>
 		<script>
-			jQuery(function () {
-				ZeroClipboard.config( { swfPath: "<?php echo plugins_url( '/js/ZeroClipboard.swf', __FILE__ ); ?>" } );
-
-				var client = new ZeroClipboard(jQuery(".mainwp-key-maker-textarea"));
-
-				client.on('ready', function (event) {
-					client.on("copy", function (event) {
-						event.clipboardData.setData("text/plain", event.target.innerHTML);
-					});
-
-					client.on('aftercopy', function (event) {
-						jQuery("#" + event.target.id + "-button").val('<?php _e('Copied to Clipboard!', 'mainwp-key-maker'); ?>');
-						jQuery("#" + event.target.id + "-button").removeClass('button-primary');
-						setInterval(function () {
-							jQuery("#" + event.target.id + "-button").val('<?php _e('Copy to Clipboard', 'mainwp-key-maker'); ?>');
-							jQuery("#" + event.target.id + "-button").addClass('button-primary');
-						}, 3000);
-					});
+			jQuery( document ).ready( function ($) {
+				new ClipboardJS('.mainwp-key-maker-copy-button');
+				//Copy to clipboard.
+				jQuery(document).on('click', '.mainwp-key-maker-copy-button', function () {		
+					var btn = this;
+					jQuery(btn).val('<?php _e('Copied to Clipboard!', 'mainwp-key-maker'); ?>');
+					jQuery(btn).removeClass('button-primary');
+					setInterval(function () {
+						jQuery(btn).val('<?php _e('Copy to Clipboard', 'mainwp-key-maker'); ?>');
+						jQuery(btn).addClass('button-primary');
+					}, 3000);
+					return false;
 				});
-
-				var client2 = new ZeroClipboard(jQuery(".mainwp-key-maker-copy-button"));
-
-				client2.on('ready', function (event) {
-					client2.on('aftercopy', function (event) {
-						event.target.value = '<?php _e('Copied to Clipboard!', 'mainwp-key-maker'); ?>';
-						event.target.classList.remove('button-primary');
-						setInterval(function () {
-							event.target.value = '<?php _e('Copy to Clipboard', 'mainwp-key-maker'); ?>';
-							event.target.classList.add('button-primary');
-						}, 3000);
-					});
-				});
-
+				
 				jQuery("#wp-admin-bar-mainwp-key-maker-adminbar-node a").colorbox({inline: true, width: "1230px"});
 
 				jQuery(".mainwp-key-maker-debug-a").on("click", function () {
@@ -347,16 +364,21 @@ class MainWP_Key_Maker {
 	}
 
 	/**
-	 * Display content for admin bar button
+	 * Display content for admin bar button.
 	 */
 	public function toolbar() {
+		/**
+		 * MainWP Key Maker session ID.
+		 *
+		 * @global string $mainwp_key_maker_session_id
+		 */
 		global $mainwp_key_maker_session_id;
 
-		// Do we have anything to display?
+		// Check if we have anything to display.
 		$is_any_info = false;
 		$is_there_pre_request = false;
 		?>
-		<div style="display:none;">
+		<div style="display:none;">		
 			<div id="mainwp-key-maker-box">
 				<span style="float: right;">
 					<a href="https://mainwp.com" target="_blank" title="MainWP"><img style="height: 40px; margin-right: 15px;" src="<?php echo plugins_url('images/logo.png', __FILE__); ?>" alt="MainWP" /></a>
@@ -409,7 +431,7 @@ class MainWP_Key_Maker {
 										</a>
 										<input type="submit"
 											   id="mainwp-key-maker-textarea-previous-<?php echo esc_attr( $previous_counter ); ?>-button"
-											   data-clipboard-target="mainwp-key-maker-textarea-previous-<?php echo esc_attr( $previous_counter ); ?>"
+											   data-clipboard-target="#mainwp-key-maker-textarea-previous-<?php echo esc_attr( $previous_counter ); ?>"
 											   class="mainwp-key-maker-copy-button button button-primary"
 											   value="<?php _e( 'Copy to Clipboard', 'mainwp-key-maker' ); ?>">
 									</span>
@@ -470,7 +492,7 @@ class MainWP_Key_Maker {
 								</a>
 								<input type="submit"
 									   id="mainwp-key-maker-textarea-button"
-									   data-clipboard-target="mainwp-key-maker-textarea"
+									   data-clipboard-target="#mainwp-key-maker-textarea"
 									   class="mainwp-key-maker-copy-button button button-primary"
 									   value="<?php _e('Copy to clipboard', 'mainwp-key-maker'); ?>">
 							</span>
@@ -507,24 +529,26 @@ class MainWP_Key_Maker {
 	}
 
 	/**
-	 * @param $data
-	 * @param $nonce
+     * Custom sanitized print_r() function.
+     *
+     * Print $_GET and $_POST using print_r with XSS protection.
 	 *
-	 * Print $_GET and $_POST using print_r with XSS protection
+	 * @param string $data Data to print.
+	 * @param string $nonce Security nonce.
 	 *
-	 * @return string
+	 * @return string Return escaped string & print to screen.
 	 */
 	public function custom_print_r( $data, $nonce ) {
 		return esc_html( print_r( $this->check_nonces( $data, $nonce ), true ) );
 	}
 
 	/**
-	 * @param $data
-	 * @param $nonce
+     * Recursive check if nonce field exists in array.
 	 *
-	 * Recursive check if in array, nonce field exist
+     * @param array $data Data to print.
+     * @param string $nonce Security nonce.
 	 *
-	 * @return array
+	 * @return array Return trimmed array.
 	 */
 	public function check_nonces( $data, $nonce ) {
 		$new = array();
@@ -545,12 +569,12 @@ class MainWP_Key_Maker {
 	}
 
 	/**
-	 * @param $data
-	 * @param $nonce
+     * Parse data in readable format for Skeleton Key.
 	 *
-	 * Parse datas in format readable for Skeleton Key
+     * @param array $data Data to print.
+     * @param string $nonce Security nonce.
 	 *
-	 * @return string
+	 * @return string Return string in readable format.
 	 */
 	public function parse_data( $data, $nonce ) {
 		$out = array();
@@ -626,13 +650,13 @@ class MainWP_Key_Maker {
 	}
 
 	/**
-	 * @param $array
-	 * @param string $previous
+     * Convert multidimensional array into single dimensional array
+     * Something like http[like][array][structure].
 	 *
-	 * Convert multidimensional array into single dimensional array
-	 * Something like http[like][array][structure]
+	 * @param array $array Multidimensional array.
+	 * @param string $previous Previous value.
 	 *
-	 * @return array
+	 * @return array Return formatted array.
 	 */
 	public function flatten_array( $array, $previous = "" ) {
 		$out = array();

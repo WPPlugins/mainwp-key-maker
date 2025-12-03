@@ -1,15 +1,16 @@
 === MainWP Key Maker ===
 Contributors: mainwp
 Donate link:
-Tags: MainWP Key Maker, MainWP, MainWP Child, MainWP Bulk Settings Extension, form filler, forms, form, settings, bulk settings, plugin settings, theme settings
+Tags: MainWP Key Maker, MainWP, MainWP Child, MainWP Bulk Settings Extension, Plugin Settings
 Author: mainwp
 Author URI: https://mainwp.com
 Plugin URI: https://mainwp.com
 Requires at least: 3.6
-Tested up to: 5.6.1
-Stable tag: 1.1
+Tested up to: 6.9
+Requires PHP: 7.4
+Stable tag: 1.2
 License: GPLv2 or later
-License URI: http://www.gnu.org/licenses/gpl-2.0.html
+License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
 The MainWP Key Maker plugin copies settings for the MainWP Bulk Settings Manager Extension.
 
@@ -31,7 +32,10 @@ Install the Key Maker plugin on any WordPress site to quickly copy form settings
 
 == Changelog ==
 
-= 1.0 - 11-10-2017 =
+= 1.2 - 2-5-2021 =
+* Fixed: An issue with the Copy to Clipboard button
+
+= 1.1 - 11-10-2017 =
 * Fixed: An issue with creating keys on sites with redirection rules in place
 * Updated: Plugin info
 
